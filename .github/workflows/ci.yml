@@ -46,3 +46,27 @@ jobs:
       - run: cargo clippy --locked --release --all-targets -- -D warnings
       - run: cargo test --locked --release
       - run: cargo build --locked --release
+      - if: runner.os == 'Linux'
+        run: |
+          ldd target/release/orbit
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xdotool imagemagick weston
+          python3 -m pip install psutil
+          xvfb-run -a python3 ci/check.py
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          target/release/orbit.exe --help
+          llvm-objdump -p target/release/orbit.exe | Select-String 'DLL Name'
+          python -m pip install psutil
+          python ci/check.py
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-${{ runner.os }}
+          path: evidence/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: archive-${{ runner.os }}
+          path: dist/
+          if-no-files-found: error
