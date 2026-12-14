@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 import time
 import zipfile
+from contextlib import contextmanager
 import psutil
 
 win = os.name == 'nt'
@@ -74,8 +75,18 @@ def idle(process):
     return dict(cpu_percent=proc.cpu_percent(), rss_mib=statistics.median(samples), sd_mib=statistics.pstdev(samples))
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    os.chdir(tmp)
+@contextmanager
+def working_folder():
+    previous = Path.cwd()
+    with tempfile.TemporaryDirectory() as tmp:
+        os.chdir(tmp)
+        try:
+            yield
+        finally:
+            os.chdir(previous)
+
+
+with working_folder():
     assert check('devices')[0]['serial'] == 'DEMO'
     check('info', MULTI='1', status=3)
     check('info', '--serial', 'DEMO', MULTI='1')

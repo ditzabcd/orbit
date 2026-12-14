@@ -355,3 +355,58 @@ pub fn run(a: Adb, c: Config, mono: bool) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{adb::parse_devices, files::Entry};
+    use ratatui::backend::TestBackend;
+
+    fn render(m: &Model, width: u16, height: u16) -> String {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal.draw(|f| draw(f, m, true)).unwrap();
+        let b = terminal.backend().buffer();
+        (0..height)
+            .map(|y| {
+                (0..width)
+                    .map(|x| b[(x, y)].symbol())
+                    .collect::<String>()
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[test]
+    fn layouts_and_connection_states() {
+        let adb = Adb {
+            exe: String::new(),
+            serial: None,
+            progress: Default::default(),
+        };
+        let mut m = Model::empty(adb, Config::default());
+        assert!(render(&m, 80, 24).contains("Choose device"));
+        m.devices = parse_devices("first offline\nsecond unauthorized");
+        let picker = render(&m, 80, 24);
+        assert!(picker.contains("offline") && picker.contains("unauthorized"));
+        m.picker = false;
+        m.panes[0].dir = "Downloads".into();
+        m.panes[0].rows.push(Entry {
+            name: "雪".repeat(200),
+            dir: false,
+            size: Some(1024),
+        });
+        let small = render(&m, 80, 24);
+        assert!(small.contains("> COMPUTER  0 marked\nDownloads\n  Name\n> 雪"));
+        assert!(small.contains("1.0 KiB") && !small.contains("ANDROID"));
+        m.side = 1;
+        assert!(render(&m, 80, 24).contains("> ANDROID"));
+        let wide = render(&m, 120, 32);
+        assert!(wide.contains("COMPUTER") && wide.contains("> ANDROID"));
+        for msg in ["Permission denied", "Device disconnected", "24 B   1 MiB/s"] {
+            m.message = msg.into();
+            assert!(render(&m, 80, 24).contains(msg));
+        }
+    }
+}

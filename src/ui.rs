@@ -143,7 +143,12 @@ pub struct Model {
 }
 impl Model {
     pub fn new(adb: Adb, cfg: Config) -> Self {
-        let mut m = Self {
+        let mut m = Self::empty(adb, cfg);
+        m.discover(true);
+        m
+    }
+    pub fn empty(adb: Adb, cfg: Config) -> Self {
+        Self {
             panes: [
                 Pane {
                     dir: cfg.folder.clone(),
@@ -175,9 +180,7 @@ impl Model {
             pair: None,
             sampling: None,
             error: false,
-        };
-        m.discover(true);
-        m
+        }
     }
     pub fn discover(&mut self, auto: bool) {
         if self.busy() {
@@ -503,7 +506,9 @@ impl Model {
             return;
         }
         let (n, desc) = match &job {
-            Job::Commands(ops, overwrite, _) => (ops.len(), format!("{ops:?} overwrite={overwrite}")),
+            Job::Commands(ops, overwrite, _) => {
+                (ops.len(), format!("{ops:?} overwrite={overwrite}"))
+            }
             Job::Edit(remote, op, paths, _) => {
                 (paths.len(), format!("{op} remote={remote} {paths:?}"))
             }

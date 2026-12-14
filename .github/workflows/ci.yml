@@ -9,6 +9,7 @@ permissions:
   contents: read
 env:
   CARGO_TERM_COLOR: never
+  PYTHONUTF8: '1'
 jobs:
   format:
     runs-on: ubuntu-24.04
@@ -50,9 +51,40 @@ jobs:
         run: |
           ldd target/release/orbit
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xdotool imagemagick weston
+          sudo apt-get install -y xvfb xdotool imagemagick weston libxkbcommon-x11-0 libgl1-mesa-dri
           python3 -m pip install psutil
           xvfb-run -a python3 ci/check.py
+      - name: Wayland smoke test
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR=$(mktemp -d)
+          export WAYLAND_DISPLAY=orbit-ci
+          weston --backend=headless-backend.so --socket=orbit-ci --idle-time=0 &
+          compositor=$!
+          trap 'kill "$compositor"' EXIT
+          sleep 2
+          target/release/orbit --gui --adb "$PWD/fixture" &
+          window=$!
+          sleep 4
+          kill -0 "$window"
+          kill "$window"
+      - name: Enable KVM
+        if: runner.os == 'Linux'
+        run: sudo chmod 666 /dev/kvm
+      - name: Android round trip
+        if: runner.os == 'Linux'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          disable-animations: true
+          script: |
+            target/release/orbit info --json
+            target/release/orbit push Cargo.toml /sdcard/Download/orbit.txt --verify
+            target/release/orbit files list /sdcard/Download
+            target/release/orbit pull /sdcard/Download/orbit.txt roundtrip.txt --verify
+            cmp Cargo.toml roundtrip.txt
+            target/release/orbit screenshot screen.png
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
