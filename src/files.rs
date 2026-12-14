@@ -73,21 +73,9 @@ pub fn join(dir: &str, name: &str, remote: bool) -> String {
 }
 fn local_name(name: &str) -> Result<()> {
     ensure!(
-        !name.is_empty() && !matches!(name, "." | "..") && !name.contains(['/', '\\']),
+        !name.is_empty() && !matches!(name, "." | "..") && !name.contains(['/', '\0']),
         "Invalid local filename"
     );
-    if cfg!(windows) {
-        let stem = name.split('.').next().unwrap().to_ascii_uppercase();
-        ensure!(
-            !name.contains(['<', '>', ':', '"', '|', '?', '*'])
-                && !name.ends_with([' ', '.'])
-                && !matches!(stem.as_str(), "CON" | "NUL" | "AUX" | "PRN")
-                && !((stem.starts_with("COM") || stem.starts_with("LPT"))
-                    && stem.len() == 4
-                    && stem.as_bytes()[3].is_ascii_digit()),
-            "Invalid Windows filename"
-        );
-    }
     Ok(())
 }
 fn check_target(dst: &Path, overwrite: bool) -> Result<()> {

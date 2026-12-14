@@ -72,28 +72,35 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
         Style::default().bg(Color::White).fg(Color::Black)
     } else {
         Style::default()
-            .bg(Color::Rgb(18, 21, 24))
-            .fg(Color::Rgb(232, 235, 237))
+            .bg(Color::Rgb(24, 21, 27))
+            .fg(Color::Rgb(249, 242, 244))
     };
     let accent = if muted {
         base.bold()
     } else {
         base.fg(if light {
-            Color::Blue
+            Color::Rgb(162, 23, 45)
         } else {
-            Color::Rgb(121, 214, 189)
+            Color::Rgb(255, 116, 121)
         })
         .bold()
     };
+    let panel = if muted { base } else if light { base.bg(Color::Rgb(249, 241, 243)) } else { base.bg(Color::Rgb(36, 29, 37)) };
+    let selected = if muted { accent.reversed() } else { base.bg(Color::Rgb(104, 34, 50)).fg(Color::White).bold() };
+    let badge = if muted { accent } else { base.bg(Color::Rgb(190, 32, 56)).fg(Color::White).bold() };
     f.render_widget(Block::default().style(base), area);
     f.render_widget(
-        Paragraph::new(format!(
-            " ORBIT   {}    Ctrl+K",
-            if m.picker { "Choose device" } else { &m.label }
-        ))
-        .style(accent),
+        Paragraph::new(Line::from(vec![
+            Span::styled("  ORBIT  ", badge),
+            Span::styled(format!("   {}   ", if m.picker { "Choose device" } else { &m.label }), panel.bold()),
+            Span::styled("Ctrl+K", accent),
+            Span::styled(" Command", panel),
+        ])),
         header,
     );
+    if header.height > 0 {
+        f.render_widget(Block::default().style(panel), Rect::new(header.x,header.y + 1,header.width,header.height.saturating_sub(1)));
+    }
     if m.help || !m.report.is_empty() {
         let s = if m.help { KEYS } else { &m.report };
         f.render_widget(
@@ -110,11 +117,15 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
             .map(|(i, d)| {
                 Line::styled(
                     format!(" {} {}", if i == m.cursor { ">" } else { " " }, d.label()),
-                    if i == m.cursor { accent } else { base },
+                    if i == m.cursor { selected } else { base },
                 )
             })
             .collect();
-        f.render_widget(Paragraph::new(rows), body);
+        if rows.is_empty() {
+            f.render_widget(Paragraph::new("  No devices found. Connect a phone and press r to refresh.\n  Enable USB debugging and approve this computer on the phone.").wrap(Wrap { trim: false }), body);
+        } else {
+            f.render_widget(Paragraph::new(rows).scroll((m.cursor.saturating_sub(body.height.saturating_sub(1) as usize) as u16, 0)), body);
+        }
     } else {
         let dual = body.width >= 110;
         let [nav, panels] = Layout::horizontal([
@@ -129,8 +140,8 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
                         .enumerate()
                         .map(|(i, s)| {
                             Line::styled(
-                                format!(" {} {s}", (i + 1) % 10),
-                                if i == m.page { accent } else { base },
+                                format!(" {} {s:<12}", (i + 1) % 10),
+                                if i == m.page { selected } else { panel },
                             )
                         })
                         .collect::<Vec<_>>(),
@@ -154,10 +165,10 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
                         ["COMPUTER", "ANDROID"][i],
                         p.selected.len()
                     ),
-                    if i == m.side { accent } else { base },
+                    if i == m.side { badge } else { panel.bold() },
                 ),
-                Line::from(p.dir.as_str()),
-                Line::from("  Name"),
+                Line::styled(p.dir.as_str(), if i == m.side { accent } else { base }),
+                Line::styled("  Name", panel.bold()),
             ];
             for (j, e) in p
                 .visible()
@@ -172,7 +183,9 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
                 rows.push(Line::styled(
                     format!("{s}{}{n}", " ".repeat(pad)),
                     if j == p.index && i == m.side {
-                        accent.reversed()
+                        selected
+                    } else if e.dir || p.selected.contains(&e.name) {
+                        accent
                     } else {
                         base
                     },
@@ -198,14 +211,24 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
         Paragraph::new(s)
             .wrap(Wrap { trim: false })
             .style(if m.error && !muted {
-                base.fg(Color::LightRed)
+                base.fg(if light { Color::Red } else { Color::Rgb(255, 194, 129) })
             } else {
                 accent
             }),
         status,
     );
     f.render_widget(
-        Paragraph::new(" Tab Switch   F5 Copy   / Filter   ? Keys   Esc Back   d Devices   q Quit"),
+        Paragraph::new(Line::from(if m.picker {
+            vec![("Enter", "Select"), ("r", "Refresh"), ("Ctrl+K", "Command"), ("?", "Keys"), ("q", "Quit")]
+        } else if !m.prompt.is_empty() {
+            vec![("Enter", "Submit"), ("Esc", "Cancel")]
+        } else if m.busy() || m.sampling.is_some() {
+            vec![("x", "Stop"), ("q", "Quit")]
+        } else if m.help || !m.report.is_empty() {
+            vec![("j/k", "Scroll"), ("Esc", "Back"), ("q", "Quit")]
+        } else {
+            vec![("Tab", "Switch"), ("F5", "Copy"), ("/", "Filter"), ("?", "Keys"), ("Esc", "Back"), ("d", "Devices"), ("q", "Quit")]
+        }.into_iter().flat_map(|(key, label)| [Span::styled(format!(" {key} "), selected), Span::styled(format!(" {label}  "), panel)]).collect::<Vec<_>>())),
         keys,
     );
 }
@@ -244,12 +267,18 @@ pub fn run(a: Adb, c: Config, mono: bool) -> Result<()> {
             Event::Mouse(e) if m.prompt.is_empty() => match e.kind {
                 MouseEventKind::ScrollDown => step(&mut m, 1),
                 MouseEventKind::ScrollUp => step(&mut m, -1),
-                MouseEventKind::Down(_) => {
+                MouseEventKind::Down(_) if !m.help && m.report.is_empty() => {
                     let rect = t.size()?;
+                    if e.row < 2 || e.row >= rect.height.saturating_sub(3) {
+                        continue;
+                    }
                     let row = e.row.saturating_sub(2) as usize;
                     if m.picker {
-                        m.cursor = row;
-                        m.open()
+                        let index = row + m.cursor.saturating_sub(rect.height.saturating_sub(6) as usize);
+                        if index < m.devices.len() {
+                            m.cursor = index;
+                            m.open()
+                        }
                     } else if rect.width >= 110 && e.column < 16 && row < NAV.len() {
                         m.page(row)
                     } else if row >= 3 {

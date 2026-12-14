@@ -547,13 +547,13 @@ pub fn execute(
                         ensure!(Path::new(v).is_dir(), "Choose an existing directory");
                         c.folder = v.clone()
                     }
-                    "theme" if matches!(v.as_str(), "graphite" | "light" | "terminal") => {
+                    "theme" if matches!(v.as_str(), "red" | "light" | "terminal") => {
                         c.theme = v.clone()
                     }
                     "verify" => c.verify = v.parse()?,
                     "shortcut" => c.shortcut = v.parse()?,
                     _ => bail!(
-                        "Choose adb, scrcpy, folder, theme (graphite/light/terminal), verify or shortcut"
+                        "Choose adb, scrcpy, folder, theme (red/light/terminal), verify or shortcut"
                     ),
                 };
                 c.save()?;

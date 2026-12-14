@@ -15,17 +15,17 @@ pub struct Config {
 }
 impl Default for Config {
     fn default() -> Self {
-        let folder = env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        let folder = env::var_os("HOME")
             .map(PathBuf::from)
             .map(|p| p.join("Downloads"))
             .filter(|p| p.is_dir())
             .or_else(|| env::current_dir().ok())
             .unwrap_or_default();
         Self {
-            adb: if cfg!(windows) { "adb.exe" } else { "adb" }.into(),
+            adb: "adb".into(),
             scrcpy: "scrcpy".into(),
             folder: folder.display().to_string(),
-            theme: "graphite".into(),
+            theme: "red".into(),
             verify: false,
             shortcut: 'c',
             bookmarks: vec![],
@@ -33,14 +33,10 @@ impl Default for Config {
     }
 }
 pub fn root() -> Result<PathBuf> {
-    let root = if cfg!(windows) {
-        env::var_os("APPDATA").map(PathBuf::from)
-    } else {
-        env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-    };
+    let root = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
     Ok(root
         .context("Cannot find the configuration folder")?
         .join("orbit"))

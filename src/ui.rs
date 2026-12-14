@@ -393,7 +393,7 @@ impl Model {
             "Rename" | "New folder" => {
                 ensure!(
                     !line.is_empty()
-                        && !line.contains(['/', '\\'])
+                        && !line.contains(['/', '\0'])
                         && !matches!(line.as_str(), "." | ".."),
                     "Enter one name"
                 );

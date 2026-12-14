@@ -139,7 +139,8 @@ fn run(cli: Cli, p: Arc<Progress>) -> Result<()> {
     }
     let mut samples = vec![];
     loop {
-        let mut data = actions::execute(&mut a, &mut cfg, &op, cli.yes, cli.overwrite, Some(&code))?;
+        let mut data =
+            actions::execute(&mut a, &mut cfg, &op, cli.yes, cli.overwrite, Some(&code))?;
         if matches!(op, Action::Info) {
             data["connection"] = json!(selected.as_ref().map(|d| &d.connection));
         }

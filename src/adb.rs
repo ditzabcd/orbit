@@ -58,10 +58,12 @@ pub struct Device {
 }
 impl Device {
     pub fn label(&self) -> String {
-        format!(
-            "{}  {}  {}  {}",
-            self.model, self.serial, self.connection, self.state
-        )
+        let state = if self.state == "device" {
+            "connected"
+        } else {
+            &self.state
+        };
+        format!("{}  /  {}    {}  {}", self.model, self.serial, self.connection, state)
     }
 }
 pub fn parse_devices(s: &str) -> Vec<Device> {
@@ -296,7 +298,7 @@ mod tests {
     #[test]
     fn android_names() {
         assert_eq!(path("/a/-嘟 'b").unwrap(), "'/a/-嘟 '\\''b'");
-        for x in ["../p", "/../a", "/a\n", r"C:\a"] {
+        for x in ["../p", "/../a", "/a\n", "relative"] {
             assert!(path(x).is_err())
         }
         assert!(!clean("\x1b[31m").contains('\x1b'));
