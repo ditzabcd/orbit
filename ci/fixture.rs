@@ -32,5 +32,6 @@ fn main() {
     } else if cmd.contains("mv -") {fs::rename("upload","final").unwrap();}
     else if cmd.starts_with("rm -f"){let _=fs::remove_file("upload");}
     else if cmd.contains("getprop") {print!("Pixel 8\014\034\0");}
+    else if cmd.contains("dumpsys battery") {print!("status: 3\nlevel: 0\nscale: 100\ntemperature: 275\0\0\0");}
     else if !cmd.contains("set -C"){panic!("Unexpected ADB operation {cmd}")}
 }

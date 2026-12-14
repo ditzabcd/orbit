@@ -97,7 +97,7 @@ jobs:
           Copy-Item target/release/orbit.exe desktop/
           Copy-Item mesa/x64/*.dll desktop/
           $env:GALLIUM_DRIVER = 'llvmpipe'
-          python -m pip install psutil
+          python -m pip install psutil pywinpty
           python ci/check.py
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

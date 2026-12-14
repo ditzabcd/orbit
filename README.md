@@ -6,6 +6,8 @@ Copy files between your computer and Android, manage apps, and inspect device st
 
 [Linux x86-64](https://github.com/ditzabcd/orbit/releases/download/v0.1.0/orbit-v0.1.0-linux-x86_64.tar.gz) · [Windows x86-64](https://github.com/ditzabcd/orbit/releases/download/v0.1.0/orbit-v0.1.0-windows-x86_64.zip) · [SHA256SUMS](https://github.com/ditzabcd/orbit/releases/download/v0.1.0/SHA256SUMS)
 
+![ORBIT Files on Linux showing a synthetic USB device and two directories](docs/files.png)
+
 ## Connect your phone
 
 Install [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools) and put `adb` on PATH. Enable Developer options and USB debugging, connect a data cable, unlock your phone and approve the computer. ORBIT runs as one executable. Rust, root and a phone app are unnecessary.

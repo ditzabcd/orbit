@@ -125,9 +125,11 @@ fn run(cli: Cli, p: Arc<Progress>) -> Result<()> {
             }
         })?;
     }
-    if op.needs_device() {
-        a.select()?;
-    }
+    let selected = if op.needs_device() {
+        Some(a.select()?)
+    } else {
+        None
+    };
     let mut code = String::new();
     if matches!(op, Action::Pair { .. }) {
         if io::stdin().is_terminal() {
@@ -137,7 +139,10 @@ fn run(cli: Cli, p: Arc<Progress>) -> Result<()> {
     }
     let mut samples = vec![];
     loop {
-        let data = actions::execute(&mut a, &mut cfg, &op, cli.yes, cli.overwrite, Some(&code))?;
+        let mut data = actions::execute(&mut a, &mut cfg, &op, cli.yes, cli.overwrite, Some(&code))?;
+        if matches!(op, Action::Info) {
+            data["connection"] = json!(selected.as_ref().map(|d| &d.connection));
+        }
         let Action::Performance {
             watch: Some(seconds),
         } = op

@@ -186,7 +186,8 @@ impl Model {
         if self.busy() {
             return;
         }
-        self.sampling = None;
+        self.escape();
+        self.last = None;
         self.picker = true;
         self.cursor = 0;
         self.devices.clear();
@@ -210,6 +211,7 @@ impl Model {
             self.message = d.state;
             return;
         }
+        self.escape();
         self.label = d.label();
         self.adb.serial = Some(d.serial);
         self.picker = false;
@@ -326,7 +328,7 @@ impl Model {
             self.message = "Stop the current operation first".into();
             return;
         }
-        self.sampling = None;
+        self.escape();
         self.page = n;
         self.offset = 0;
         self.report.clear();
@@ -422,12 +424,19 @@ impl Model {
             _ => {
                 let args = shlex::split(&line).context("Check quotes")?;
                 let cli = Cli::try_parse_from(std::iter::once("orbit".to_string()).chain(args))?;
+                ensure!(
+                    cli.serial.is_none() && cli.adb.is_none(),
+                    "Use the device picker to switch targets or settings to change ADB"
+                );
                 let op = cli
                     .action
                     .context("Enter a CLI command, e.g. devices, info or apps list")?;
                 ensure!(!op.needs_device() || !self.picker, "Select a device first");
                 match op {
                     Action::Shell => self.shell = true,
+                    Action::Performance { watch: Some(_) } => {
+                        anyhow::bail!("Use Start on Performance or press p in the terminal")
+                    }
                     Action::Pair { .. } => {
                         self.pair = Some(op);
                         self.ask("Pairing code", "")
@@ -585,7 +594,7 @@ impl Model {
                         self.adb.exe = c.adb.clone();
                     }
                     if self.cfg.folder != c.folder {
-                        self.panes[0].dir = c.folder.clone();
+                        self.load(0, c.folder.clone());
                     }
                     self.cfg = c;
                     if matches!(self.last.as_ref(), Some(Job::Edit(..)))

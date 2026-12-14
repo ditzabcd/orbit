@@ -16,6 +16,21 @@ Dispatch CI on the same revision. It builds the locked release profile with Rust
 | Idle CPU | Below 0.5% |
 | Transfer memory increase | 32 MiB |
 
+## Measured results
+
+[Run 49368045835](https://github.com/ditzabcd/orbit/actions/runs/49368045835) used Linux image `20261207.385.1` and Windows image `20261207.389.1`. The table shows medians with population standard deviations where sampled.
+
+| Measurement | Ubuntu 22.04 | Windows Server 2022 |
+| --- | ---: | ---: |
+| Executable bytes | 7,536,680 | 5,314,048 |
+| Help, ms | 0.59 ± 0.04 | 62.50 ± 2.52 |
+| Idle TUI, MiB | 5.78 ± 0.00 | Unmeasured |
+| Idle GUI, MiB | 107.05 ± 0.00 | 75.65 ± 0.005 |
+| Idle GUI CPU | 0.0% | 0.0% |
+| Transfer peak, MiB | 5.34 | 6.91 |
+
+The Linux GUI exceeded the initial memory target. Its RSS included 56.52 MiB of LLVM and 9.87 MiB of the Mesa software rasterizer. The table includes both. Hardware acceleration may produce different results.
+
 ## Coverage
 
 Rust tests exercise target selection, quoting and terminal layouts. The fixture covers ambiguous devices, JSON, permission denial, disconnection, failed verification, partial writes and full storage. Linux additionally tests SIGINT cancellation, an interactive pseudo-terminal, no display, X11, Wayland and a real Android API 34 emulator. The emulator checks a file round trip and PNG capture. Windows exercises PowerShell and the native desktop with software rendering.

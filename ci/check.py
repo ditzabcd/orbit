@@ -90,7 +90,10 @@ def working_folder():
 with working_folder():
     assert check('devices')[0]['serial'] == 'DEMO'
     check('info', MULTI='1', status=3)
-    check('info', '--serial', 'DEMO', MULTI='1')
+    assert check('info', '--serial', 'DEMO', MULTI='1')['connection'] == 'USB'
+    battery = check('battery')
+    assert battery['percent'] == 0 and battery['temperature_c'] == 27.5
+    assert battery['voltage_mv'] is None and battery['charging_status'] == 'discharging'
     check('files', 'list', '/sdcard/Download')
     check('files', 'delete', '/sdcard/example', status=4)
     check('invalid', status=2)
@@ -135,7 +138,23 @@ with working_folder():
     Path('final').unlink()
     file.unlink()
     check('settings', 'folder', 'Downloads')
-    if not win:
+    if win:
+        from winpty import PtyProcess
+        terminal = PtyProcess.spawn([str(binary), '-tui', '--adb', str(fixture)], dimensions=(32,120))
+        try:
+            proc = psutil.Process(terminal.pid)
+            time.sleep(2)
+            assert terminal.isalive()
+            proc.cpu_percent()
+            samples = []
+            for _ in range(30):
+                time.sleep(1)
+                samples.append(proc.memory_info().rss / 2**20)
+            stats['tui'] = dict(cpu_percent=proc.cpu_percent(), rss_mib=statistics.median(samples), sd_mib=statistics.pstdev(samples))
+            terminal.write('q')
+        finally:
+            terminal.close()
+    else:
         import pty
         import fcntl
         import struct

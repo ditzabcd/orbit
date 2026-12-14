@@ -177,6 +177,30 @@ const BATTERY: &[(&str, &str)] = &[
         "cat /sys/class/power_supply/battery/charge_full",
     ),
 ];
+fn battery(mut data: Value) -> Value {
+    let raw = data["battery"].as_str().unwrap_or_default().to_owned();
+    let field = |name: &str| {
+        raw.lines().find_map(|line| {
+            let (key, value) = line.split_once(':')?;
+            (key.trim() == name).then(|| value.trim().parse::<i32>().ok())?
+        })
+    };
+    let percent = match (field("level"), field("scale")) {
+        (Some(n), Some(scale)) if scale > 0 => Some(100. * n as f64 / scale as f64),
+        _ => None,
+    };
+    data["percent"] = json!(percent);
+    data["temperature_c"] = json!(field("temperature").map(|n| n as f64 / 10.));
+    data["voltage_mv"] = json!(field("voltage"));
+    data["charging_status"] = json!(match field("status") {
+        Some(2) => Some("charging"),
+        Some(3) => Some("discharging"),
+        Some(4) => Some("not charging"),
+        Some(5) => Some("full"),
+        _ => None,
+    });
+    data
+}
 const INFO: &[(&str, &str)] = &[
     ("model", "getprop ro.product.model"),
     ("android", "getprop ro.build.version.release"),
@@ -412,7 +436,7 @@ pub fn execute(
             info["serial"] = json!(a.serial);
             info
         }
-        Battery => snapshot(a, BATTERY)?,
+        Battery => battery(snapshot(a, BATTERY)?),
         Network => snapshot(
             a,
             &[

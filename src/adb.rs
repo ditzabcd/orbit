@@ -88,9 +88,9 @@ pub fn parse_devices(s: &str) -> Vec<Device> {
                 "USB"
             };
             Some(Device {
-                serial: serial.into(),
-                state: state.into(),
-                model,
+                serial: clean(serial),
+                state: clean(state),
+                model: clean(&model),
                 connection: connection.into(),
             })
         })

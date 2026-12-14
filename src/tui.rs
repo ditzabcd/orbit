@@ -309,6 +309,11 @@ pub fn run(a: Adb, c: Config, mono: bool) -> Result<()> {
                         }
                         K::Up | K::Char('k') => step(&mut m, -1),
                         K::Down | K::Char('j') => step(&mut m, 1),
+                        _ if m.help || !m.report.is_empty() => {
+                            if k.code == K::Char('t') && m.error {
+                                m.retry();
+                            }
+                        }
                         K::Enter | K::Right | K::Char('l') => m.open(),
                         _ if m.picker => {}
                         K::Tab => m.side = 1 - m.side,
