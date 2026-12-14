@@ -72,12 +72,13 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            target/release/orbit info --json
-            target/release/orbit push Cargo.toml /sdcard/Download/orbit.txt --verify
-            target/release/orbit files list /sdcard/Download
-            target/release/orbit pull /sdcard/Download/orbit.txt roundtrip.txt --verify
+            dist/orbit info --json
+            sh ci/ready-storage.sh
+            dist/orbit push Cargo.toml /sdcard/Download/orbit.txt --verify
+            dist/orbit files list /sdcard/Download
+            dist/orbit pull /sdcard/Download/orbit.txt roundtrip.txt --verify
             cmp Cargo.toml roundtrip.txt
-            target/release/orbit screenshot screen.png
+            dist/orbit screenshot screen.png
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
