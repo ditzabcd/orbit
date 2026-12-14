@@ -43,6 +43,12 @@ pub fn run(a: Adb, c: Config) -> Result<()> {
                 }
             }
             cc.egui_ctx.set_fonts(fonts);
+            cc.egui_ctx.style_mut(|s| {
+                s.spacing.item_spacing = egui::vec2(8., 6.);
+                s.spacing.button_padding = egui::vec2(8., 4.);
+                s.spacing.interact_size.y = 24.;
+                s.animation_time = 0.;
+            });
             Ok(Box::new(Desktop(Model::new(a, c))))
         }),
     )
@@ -54,7 +60,7 @@ fn pane(ui: &mut Ui, m: &mut Model, i: usize) {
     let mut open = false;
     let mut up = false;
     let mut path = false;
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if ui
             .selectable_label(i == m.side, ["COMPUTER", "ANDROID"][i])
             .clicked()
@@ -99,7 +105,7 @@ fn pane(ui: &mut Ui, m: &mut Model, i: usize) {
     let rows = p.visible();
     ScrollArea::vertical()
         .id_salt(i)
-        .show_rows(ui, 22., rows.len(), |ui, range| {
+        .show_rows(ui, 24., rows.len(), |ui, range| {
             for j in range {
                 let e = rows[j];
                 ui.horizontal(|ui| {
@@ -108,11 +114,22 @@ fn pane(ui: &mut Ui, m: &mut Model, i: usize) {
                         clicked = Some((j, true));
                     }
                     let width = (ui.available_width() - 90.).max(24.);
-                    let label = egui::Label::new(RichText::new(p.row(j, e)).strong())
-                        .truncate()
-                        .sense(egui::Sense::click())
-                        .selectable(false);
-                    let response = ui.add_sized([width, 22.], label).on_hover_text(&e.name);
+                    let active = j == p.index && i == m.side;
+                    let prefix = if active { "> " } else { "  " };
+                    let suffix = if e.dir { "/" } else { "" };
+                    let name = format!("{prefix}{}{suffix}", e.name);
+                    let label = egui::SelectableLabel::new(active || marked, name);
+                    let response = ui
+                        .allocate_ui_with_layout(
+                            egui::vec2(width, 24.),
+                            egui::Layout::top_down_justified(egui::Align::Min),
+                            |ui| {
+                                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                                ui.add(label)
+                            },
+                        )
+                        .inner
+                        .on_hover_text(&e.name);
                     if response.clicked() {
                         clicked = Some((j, ui.input(|x| x.modifiers.command)));
                     }
@@ -165,7 +182,9 @@ impl eframe::App for Desktop {
             v.override_text_color = Some(Color32::from_rgb(232, 235, 237));
         }
         v.selection.bg_fill = Color32::from_rgb(36, 85, 76);
-        ctx.set_visuals(v);
+        if ctx.style().visuals != v {
+            ctx.set_visuals(v);
+        }
         if m.busy() || m.sampling.is_some() {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
@@ -306,7 +325,8 @@ impl eframe::App for Desktop {
         });
         if !m.picker {
             egui::SidePanel::left("nav")
-                .default_width(120.)
+                .width_range(120. ..=200.)
+                .default_width(136.)
                 .resizable(true)
                 .show(ctx, |ui| {
                     ui.add_space(8.);
@@ -321,8 +341,11 @@ impl eframe::App for Desktop {
         if !m.picker && !narrow && !m.help && m.report.is_empty() {
             egui::SidePanel::left("left")
                 .default_width(425.)
-                .width_range(250. ..=ctx.available_rect().width() - 250.)
-                .show(ctx, |ui| pane(ui, m, 0));
+                .width_range(260. ..=ctx.available_rect().width() - 260.)
+                .show(ctx, |ui| {
+                    ui.add_space(6.);
+                    pane(ui, m, 0)
+                });
         }
         egui::CentralPanel::default().show(ctx, |ui| {
             if m.help || !m.report.is_empty() {
@@ -373,6 +396,9 @@ impl eframe::App for Desktop {
             if let Err(e) = execute(&mut m.adb, &mut m.cfg, &Action::Shell, false, false, None) {
                 m.failure(e)
             }
+        }
+        if m.busy() {
+            ctx.request_repaint_after(Duration::from_millis(100));
         }
     }
 }

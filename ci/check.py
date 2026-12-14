@@ -17,6 +17,7 @@ import psutil
 win = os.name == 'nt'
 suffix = '.exe' if win else ''
 binary = Path('target/release/orbit' + suffix).resolve()
+desktop = Path('desktop/orbit.exe').resolve() if win else binary
 fixture = Path('fixture' + suffix).resolve()
 evidence = Path('evidence').resolve()
 evidence.mkdir(exist_ok=True)
@@ -125,13 +126,15 @@ with working_folder():
     assert p.wait() == 0 and Path('large').stat().st_size == 2**30
     stats['transfer_peak_mib'] = peak / 2**20
     Path('large').unlink()
-    Path('Documents').mkdir()
-    Path('release.apk').write_bytes(bytes(8542000))
-    Path('photo.jpg').write_bytes(bytes(2516582))
+    Path('Downloads/Documents').mkdir(parents=True)
+    Path('Downloads/Recordings').mkdir()
+    Path('Downloads/release.apk').write_bytes(bytes(8542000))
+    Path('Downloads/photo.jpg').write_bytes(bytes(2516582))
+    Path('Downloads/notes.txt').write_bytes(bytes(12288))
     Path('copy').unlink()
     Path('final').unlink()
     file.unlink()
-    check('settings', 'folder', '.')
+    check('settings', 'folder', 'Downloads')
     if not win:
         import pty
         import fcntl
@@ -150,10 +153,12 @@ with working_folder():
             os.close(master)
             os.close(slave)
     (evidence / 'metrics.json').write_text(json.dumps(stats, indent=2))
-    p = sp.Popen([binary, '-gui', '--adb', fixture])
+    p = sp.Popen([desktop, '-gui', '--adb', fixture])
     try:
         stats['gui'] = idle(p)
         if not win:
+            maps = psutil.Process(p.pid).memory_maps()
+            stats['gui_mappings_mib'] = {Path(m.path).name: round(m.rss / 2**20, 2) for m in maps if m.rss > 2**20}
             window = sp.check_output(['xdotool','search','--onlyvisible','--name','ORBIT'], text=True).splitlines()[-1]
             for name, width in [('files',1032),('narrow',620)]:
                 sp.run(['xdotool','windowsize',window,str(width),'620'],check=True)
