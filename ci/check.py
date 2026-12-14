@@ -152,6 +152,21 @@ with working_folder():
             os.close(master)
             os.close(slave)
     (evidence / 'metrics.json').write_text(json.dumps(stats, indent=2))
+    for geometry in ('80x24', '120x32'):
+        title = 'Terminal-' + geometry
+        terminal = sp.Popen(['xterm', '-T', title, '-geometry', geometry, '-fa', 'DejaVu Sans Mono', '-fs', '10',
+                             '-e', binary, '--adb', fixture])
+        try:
+            window = sp.check_output(['xdotool', 'search', '--sync', '--onlyvisible', '--name', title],
+                                     text=True, timeout=10).splitlines()[-1]
+            time.sleep(1)
+            sp.run(['import', '-window', window, evidence / (title + '.png')], check=True)
+            sp.run(['xdotool', 'windowfocus', window, 'key', 'q'], check=True)
+            assert terminal.wait(timeout=5) == 0
+        finally:
+            if terminal.poll() is None:
+                terminal.kill()
+                terminal.wait()
     p = sp.Popen([binary, '-gui', '--adb', fixture])
     try:
         stats['gui'] = idle(p)

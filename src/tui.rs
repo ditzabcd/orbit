@@ -85,22 +85,39 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
         })
         .bold()
     };
-    let panel = if muted { base } else if light { base.bg(Color::Rgb(249, 241, 243)) } else { base.bg(Color::Rgb(36, 29, 37)) };
-    let selected = if muted { accent.reversed() } else { base.bg(Color::Rgb(104, 34, 50)).fg(Color::White).bold() };
-    let badge = if muted { accent } else { base.bg(Color::Rgb(190, 32, 56)).fg(Color::White).bold() };
+    let panel = if muted {
+        base
+    } else if light {
+        base.bg(Color::Rgb(249, 241, 243))
+    } else {
+        base.bg(Color::Rgb(36, 29, 37))
+    };
+    let selected = if muted {
+        accent.reversed()
+    } else {
+        base.bg(Color::Rgb(104, 34, 50)).fg(Color::White).bold()
+    };
+    let badge = if muted {
+        accent
+    } else {
+        base.bg(Color::Rgb(190, 32, 56)).fg(Color::White).bold()
+    };
     f.render_widget(Block::default().style(base), area);
     f.render_widget(
         Paragraph::new(Line::from(vec![
             Span::styled("  ORBIT  ", badge),
-            Span::styled(format!("   {}   ", if m.picker { "Choose device" } else { &m.label }), panel.bold()),
+            Span::styled(
+                format!(
+                    "   {}   ",
+                    if m.picker { "Choose device" } else { &m.label }
+                ),
+                panel.bold(),
+            ),
             Span::styled("Ctrl+K", accent),
             Span::styled(" Command", panel),
-        ])),
+        ])).style(panel),
         header,
     );
-    if header.height > 0 {
-        f.render_widget(Block::default().style(panel), Rect::new(header.x,header.y + 1,header.width,header.height.saturating_sub(1)));
-    }
     if m.help || !m.report.is_empty() {
         let s = if m.help { KEYS } else { &m.report };
         f.render_widget(
@@ -124,7 +141,15 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
         if rows.is_empty() {
             f.render_widget(Paragraph::new("  No devices found. Connect a phone and press r to refresh.\n  Enable USB debugging and approve this computer on the phone.").wrap(Wrap { trim: false }), body);
         } else {
-            f.render_widget(Paragraph::new(rows).scroll((m.cursor.saturating_sub(body.height.saturating_sub(1) as usize) as u16, 0)), body);
+            f.render_widget(
+                Paragraph::new(rows).scroll((
+                    m.cursor
+                        .saturating_sub(body.height.saturating_sub(1) as usize)
+                        as u16,
+                    0,
+                )),
+                body,
+            );
         }
     } else {
         let dual = body.width >= 110;
@@ -211,24 +236,52 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
         Paragraph::new(s)
             .wrap(Wrap { trim: false })
             .style(if m.error && !muted {
-                base.fg(if light { Color::Red } else { Color::Rgb(255, 194, 129) })
+                base.fg(if light {
+                    Color::Red
+                } else {
+                    Color::Rgb(255, 194, 129)
+                })
             } else {
                 accent
             }),
         status,
     );
     f.render_widget(
-        Paragraph::new(Line::from(if m.picker {
-            vec![("Enter", "Select"), ("r", "Refresh"), ("Ctrl+K", "Command"), ("?", "Keys"), ("q", "Quit")]
-        } else if !m.prompt.is_empty() {
-            vec![("Enter", "Submit"), ("Esc", "Cancel")]
-        } else if m.busy() || m.sampling.is_some() {
-            vec![("x", "Stop"), ("q", "Quit")]
-        } else if m.help || !m.report.is_empty() {
-            vec![("j/k", "Scroll"), ("Esc", "Back"), ("q", "Quit")]
-        } else {
-            vec![("Tab", "Switch"), ("F5", "Copy"), ("/", "Filter"), ("?", "Keys"), ("Esc", "Back"), ("d", "Devices"), ("q", "Quit")]
-        }.into_iter().flat_map(|(key, label)| [Span::styled(format!(" {key} "), selected), Span::styled(format!(" {label}  "), panel)]).collect::<Vec<_>>())),
+        Paragraph::new(Line::from(
+            if !m.prompt.is_empty() {
+                vec![("Enter", "Submit"), ("Esc", "Cancel")]
+            } else if m.busy() || m.sampling.is_some() {
+                vec![("x", "Stop"), ("q", "Quit")]
+            } else if m.help || !m.report.is_empty() {
+                vec![("j/k", "Scroll"), ("Esc", "Back"), ("q", "Quit")]
+            } else if m.picker {
+                vec![
+                    ("Enter", "Select"),
+                    ("r", "Refresh"),
+                    ("Ctrl+K", "Command"),
+                    ("?", "Keys"),
+                    ("q", "Quit"),
+                ]
+            } else {
+                vec![
+                    ("Tab", "Switch"),
+                    ("F5", "Copy"),
+                    ("/", "Filter"),
+                    ("?", "Keys"),
+                    ("Esc", "Back"),
+                    ("d", "Devices"),
+                    ("q", "Quit"),
+                ]
+            }
+            .into_iter()
+            .flat_map(|(key, label)| {
+                [
+                    Span::styled(format!(" {key} "), selected),
+                    Span::styled(format!(" {label} "), panel),
+                ]
+            })
+            .collect::<Vec<_>>(),
+        )).style(panel),
         keys,
     );
 }
@@ -274,7 +327,9 @@ pub fn run(a: Adb, c: Config, mono: bool) -> Result<()> {
                     }
                     let row = e.row.saturating_sub(2) as usize;
                     if m.picker {
-                        let index = row + m.cursor.saturating_sub(rect.height.saturating_sub(6) as usize);
+                        let index = row
+                            + m.cursor
+                                .saturating_sub(rect.height.saturating_sub(6) as usize);
                         if index < m.devices.len() {
                             m.cursor = index;
                             m.open()

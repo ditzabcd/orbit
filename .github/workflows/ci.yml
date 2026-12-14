@@ -47,7 +47,7 @@ jobs:
         run: |
           ldd target/release/orbit
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xdotool imagemagick weston libxkbcommon-x11-0 libgl1-mesa-dri
+          sudo apt-get install -y xvfb xterm xdotool imagemagick weston libxkbcommon-x11-0 libgl1-mesa-dri
           python3 -m pip install psutil
           xvfb-run -a python3 ci/check.py
       - name: Wayland smoke test

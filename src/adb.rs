@@ -63,7 +63,10 @@ impl Device {
         } else {
             &self.state
         };
-        format!("{}  /  {}    {}  {}", self.model, self.serial, self.connection, state)
+        format!(
+            "{}  /  {}    {}  {}",
+            self.model, self.serial, self.connection, state
+        )
     }
 }
 pub fn parse_devices(s: &str) -> Vec<Device> {
