@@ -83,12 +83,12 @@ impl Pane {
             self.selected.insert(name);
         }
     }
-    pub fn row(&self, i: usize, e: &Entry) -> String {
+    pub fn row(&self, focused: bool, e: &Entry) -> String {
         format!(
             "{} {}{}",
             if self.selected.contains(&e.name) {
                 "+"
-            } else if i == self.index {
+            } else if focused {
                 ">"
             } else {
                 " "

@@ -1,6 +1,6 @@
 # Work with a device
 
-Run `orbit --help` or `orbit files list --help` for exact arguments. In PowerShell use `.\orbit.exe` in place of `orbit`. Inside Ctrl+K, quote paths with spaces using single quotes, including Windows paths.
+Run `./orbit --help` or `./orbit files list --help` for exact arguments. Examples below assume `orbit` is on PATH. Use `./orbit` when running from the download folder. Inside Ctrl+K, quote paths with spaces using single quotes.
 
 ## Select a device
 
@@ -68,12 +68,12 @@ Recording uses Android `screenrecord` for silent MP4 up to 180 seconds, subject 
 
 ## Configure ORBIT
 
-Use `orbit settings` to inspect the effective configuration. Create or update one field with `orbit settings theme light` or `orbit settings verify true`. Choose `terminal` for terminal defaults or set `NO_COLOR`. The extra single-character copy shortcut should be an unused key.
+Use `orbit settings` to inspect the effective configuration. The desktop and terminal start with the dark red theme. Switch with `orbit settings theme light` or restore it with `orbit settings theme red`. Choose `terminal` for terminal defaults or set `NO_COLOR`. Enable verification with `orbit settings verify true`. The extra single-character copy shortcut should be an unused key.
 
 ```toml
 adb = "adb"
 scrcpy = "scrcpy"
-theme = "graphite"
+theme = "red"
 verify = false
 shortcut = "c"
 bookmarks = ["1:/sdcard/Download"]

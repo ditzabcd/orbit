@@ -237,30 +237,30 @@ fn pane(ui: &mut Ui, m: &mut Model, i: usize, narrow: bool) {
     let accent = ui.visuals().selection.stroke.color;
     let muted = ui.visuals().widgets.noninteractive.fg_stroke.color;
     if !narrow {
-    ui.horizontal_wrapped(|ui| {
-        let (rect, _) = ui.allocate_exact_size(vec2(20., 28.), egui::Sense::hover());
-        icon(
-            ui,
-            rect.center(),
-            [5, 2][i],
-            if i == m.side { accent } else { muted },
-        );
-        if ui
-            .selectable_label(
-                i == m.side,
-                RichText::new(["Computer", "Android"][i]).size(16.).strong(),
-            )
-            .clicked()
-        {
-            m.side = i
-        }
-        let count = if p.selected.is_empty() {
-            format!("{} items", p.rows.len())
-        } else {
-            format!("{} marked", p.selected.len())
-        };
-        ui.colored_label(muted, count);
-    });
+        ui.horizontal_wrapped(|ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(20., 28.), egui::Sense::hover());
+            icon(
+                ui,
+                rect.center(),
+                [5, 2][i],
+                if i == m.side { accent } else { muted },
+            );
+            if ui
+                .selectable_label(
+                    i == m.side,
+                    RichText::new(["Computer", "Android"][i]).size(16.).strong(),
+                )
+                .clicked()
+            {
+                m.side = i
+            }
+            let count = if p.selected.is_empty() {
+                format!("{} items", p.rows.len())
+            } else {
+                format!("{} marked", p.selected.len())
+            };
+            ui.colored_label(muted, count);
+        });
     }
     ui.horizontal(|ui| {
         up = ui.button("↑").on_hover_text("Parent directory").clicked();
@@ -451,7 +451,10 @@ impl eframe::App for Desktop {
                         m.refresh()
                     }
                     if ui
-                        .button(RichText::new(if narrow { "Ctrl K" } else { "Command   Ctrl K" }).color(accent))
+                        .button(
+                            RichText::new(if narrow { "Ctrl K" } else { "Command   Ctrl K" })
+                                .color(accent),
+                        )
                         .on_hover_text("Run an ORBIT command")
                         .clicked()
                     {
@@ -521,18 +524,18 @@ impl eframe::App for Desktop {
                             m.delete()
                         }
                         let mut folders = |ui: &mut Ui| {
-                        if ui.button("Back").clicked() {
-                            m.history(true)
-                        }
-                        if ui.button("Forward").clicked() {
-                            m.history(false)
-                        }
-                        if ui.button("Bookmark").clicked() {
-                            m.bookmark(false)
-                        }
-                        if ui.button("Saved").clicked() {
-                            m.bookmark(true)
-                        }
+                            if ui.button("Back").clicked() {
+                                m.history(true)
+                            }
+                            if ui.button("Forward").clicked() {
+                                m.history(false)
+                            }
+                            if ui.button("Bookmark").clicked() {
+                                m.bookmark(false)
+                            }
+                            if ui.button("Saved").clicked() {
+                                m.bookmark(true)
+                            }
                         };
                         if narrow {
                             ui.menu_button("Folders  ▾", folders);

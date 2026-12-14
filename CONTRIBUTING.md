@@ -4,4 +4,4 @@ Describe the command, expected result, host OS, Android API and Platform Tools v
 
 Use `main` as the base for pull requests. Keep device operations in the shared core. Add deterministic regression cases to the Rust tests or `ci/check.py`. GitHub Actions runs formatting, Clippy with warnings denied, locked tests and release builds on native runners. Use the manual Bootstrap workflow for dependency changes and review its lockfile artifact before committing it.
 
-For a release, check both native results and render artifacts, then push an annotated `vX.Y.Z` tag matching `Cargo.toml` from the tested commit. Use a maintainer push so the tag triggers CI. Never move a published tag.
+For a release, check the Linux job, formatting and render artifacts, then push an annotated `vX.Y.Z` tag matching `Cargo.toml` from the tested commit. Use a maintainer push so the tag triggers CI. Never move a published tag.

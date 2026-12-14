@@ -115,7 +115,8 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
             ),
             Span::styled("Ctrl+K", accent),
             Span::styled(" Command", panel),
-        ])).style(panel),
+        ]))
+        .style(panel),
         header,
     );
     if m.help || !m.report.is_empty() {
@@ -182,6 +183,7 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
             let rect = if dual { parts[i] } else { panels };
             let width = rect.width.saturating_sub(2) as usize;
             let height = rect.height.saturating_sub(3) as usize;
+            let columns = format!("  Name{:>w$}", "Size", w = width.saturating_sub(6));
             let mut rows = vec![
                 Line::styled(
                     format!(
@@ -193,7 +195,7 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
                     if i == m.side { badge } else { panel.bold() },
                 ),
                 Line::styled(p.dir.as_str(), if i == m.side { accent } else { base }),
-                Line::styled("  Name", panel.bold()),
+                Line::styled(columns, panel.bold()),
             ];
             for (j, e) in p
                 .visible()
@@ -203,11 +205,12 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
                 .take(height)
             {
                 let n = size(e.size);
-                let s = clip(&p.row(j, e), width.saturating_sub(n.len() + 1));
+                let focused = j == p.index && i == m.side;
+                let s = clip(&p.row(focused, e), width.saturating_sub(n.len() + 1));
                 let pad = width.saturating_sub(s.width() + n.len());
                 rows.push(Line::styled(
                     format!("{s}{}{n}", " ".repeat(pad)),
-                    if j == p.index && i == m.side {
+                    if focused {
                         selected
                     } else if e.dir || p.selected.contains(&e.name) {
                         accent
@@ -281,7 +284,8 @@ fn draw(f: &mut Frame, m: &Model, mono: bool) {
                 ]
             })
             .collect::<Vec<_>>(),
-        )).style(panel),
+        ))
+        .style(panel),
         keys,
     );
 }
@@ -487,12 +491,14 @@ mod tests {
             size: Some(1024),
         });
         let small = render(&m, 80, 24);
-        assert!(small.contains("> COMPUTER  0 marked\nDownloads\n  Name\n> 雪"));
+        assert!(small.contains("> COMPUTER  0 marked\nDownloads\n  Name"));
+        assert!(small.contains("Size\n> 雪"));
         assert!(small.contains("1.0 KiB") && !small.contains("ANDROID"));
         m.side = 1;
         assert!(render(&m, 80, 24).contains("> ANDROID"));
         let wide = render(&m, 120, 32);
         assert!(wide.contains("COMPUTER") && wide.contains("> ANDROID"));
+        assert!(!wide.contains("> 雪"));
         for msg in ["Permission denied", "Device disconnected", "24 B   1 MiB/s"] {
             m.message = msg.into();
             assert!(render(&m, 80, 24).contains(msg));
