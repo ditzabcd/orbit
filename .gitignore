@@ -1,5 +1,7 @@
 /target/
 /dist/
+/mirror-assets/
+/upstream-scrcpy/
 /evidence/
 *.part
 .idea/

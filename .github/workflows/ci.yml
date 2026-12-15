@@ -47,6 +47,24 @@ jobs:
             target
           key: orbit-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: orbit-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: mirror
+        with:
+          path: mirror-assets
+          key: mirror-linux-3.3.4-${{ hashFiles('ci/mirror-build.sh') }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.mirror.outputs.cache-hit != 'true'
+        with:
+          repository: Genymobile/scrcpy
+          ref: fb6381f5b9bb96f3fa823d899f4c32de2ec84ab3
+          path: upstream-scrcpy
+          persist-credentials: false
+      - name: Build compact scrcpy and verify Android server
+        if: steps.mirror.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y meson ninja-build nasm libx11-dev libxext-dev libxrandr-dev libxkbcommon-dev libwayland-dev wayland-protocols libgl-dev libegl-dev libasound2-dev zlib1g-dev
+          sh ci/mirror-build.sh
       - run: cargo clippy --locked --release --all-targets -- -D warnings
       - run: cargo test --locked --release
       - run: cargo build --locked --release
