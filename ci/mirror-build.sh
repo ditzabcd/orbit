@@ -25,7 +25,7 @@ make -j"$jobs" install
 cd ../ffmpeg-7.1.1
 ./configure --prefix="$prefix" --disable-shared --enable-static --disable-programs --disable-doc \
     --disable-autodetect --disable-network --disable-avdevice --disable-avfilter --disable-swscale \
-    --disable-everything --enable-decoder=h264,opus,png --enable-parser=h264,png \
+    --disable-everything --enable-decoder=h264,hevc,av1,opus,png --enable-parser=h264,png \
     --enable-demuxer=image2 --enable-protocol=file --enable-zlib --enable-swresample
 make -j"$jobs" install
 cd "$work"

@@ -3,6 +3,7 @@ mod adb;
 mod config;
 mod files;
 mod gui;
+mod mirror;
 mod tui;
 mod ui;
 use actions::Action;
@@ -186,7 +187,7 @@ fn main() -> ExitCode {
         }
     };
     if (cli.gui || cli.tui) && (cli.action.is_some() || json)
-        || json && matches!(cli.action, Some(Action::Shell | Action::Mirror))
+        || json && matches!(cli.action, Some(Action::Shell | Action::Mirror { .. }))
     {
         return fail(
             json,

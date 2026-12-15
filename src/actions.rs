@@ -10,7 +10,7 @@ use std::{
     fs,
     io::{self, IsTerminal},
     path::Path,
-    process::{Command, Stdio},
+    process::Stdio,
     sync::atomic::Ordering,
     time::Duration,
 };
@@ -111,7 +111,16 @@ pub enum Action {
         #[arg(long, default_value = "8000000")]
         bitrate: u32,
     },
-    Mirror,
+    /// Mirror and control the selected phone in a separate window.
+    Mirror {
+        #[arg(long, value_enum, default_value = "smooth")]
+        profile: crate::mirror::Profile,
+        /// Forward Opus audio on supported Android devices.
+        #[arg(long)]
+        audio: bool,
+    },
+    /// Show bundled mirroring component licenses.
+    Licenses,
     Shell,
     Reboot {
         #[arg(value_parser=["system","recovery","bootloader","fastbootd"])]
@@ -130,6 +139,7 @@ impl Action {
         !matches!(
             self,
             Self::Devices
+                | Self::Licenses
                 | Self::Doctor
                 | Self::Settings { .. }
                 | Self::Connect { .. }
@@ -373,19 +383,7 @@ pub fn execute(
             let adb = a
                 .run(&["version"])
                 .map_err(|e| format!("{e:#}. Install Android Platform Tools and set --adb"));
-            let scrcpy = Command::new(&c.scrcpy)
-                .arg("--version")
-                .output()
-                .ok()
-                .filter(|x| x.status.success())
-                .map(|x| {
-                    String::from_utf8_lossy(&x.stdout)
-                        .lines()
-                        .next()
-                        .unwrap_or_default()
-                        .to_string()
-                })
-                .unwrap_or_else(|| "Optional. Install scrcpy for mirroring".into());
+            let scrcpy = crate::mirror::doctor(c).unwrap_or_else(|e| format!("{e:#}"));
             json!({"adb":adb.unwrap_or_else(|s|s),"scrcpy":scrcpy,"devices":a.devices().map(|v|json!(v)).unwrap_or_else(|e|json!(e.to_string()))})
         }
         Pair { address } | Connect { address } | Disconnect { address } => {
@@ -500,21 +498,18 @@ pub fn execute(
             seconds,
             bitrate,
         } => record(a, output, *seconds, *bitrate, overwrite)?,
-        Shell | Mirror => {
-            let mut cmd = if matches!(op, Shell) {
+        Licenses => json!(include_str!("../mirror-assets/licenses.txt")),
+        Mirror { profile, audio } => {
+            crate::mirror::run(a, c, *profile, *audio)?;
+            json!("Mirror closed")
+        }
+        Shell => {
                 ensure!(
                     io::stdin().is_terminal() && io::stdout().is_terminal(),
                     "Open orbit shell in an interactive terminal"
                 );
                 let mut cmd = a.command();
                 cmd.arg("shell");
-                cmd
-            } else {
-                let mut cmd = Command::new(&c.scrcpy);
-                cmd.env("ADB", &a.exe)
-                    .args(["--serial", a.serial.as_ref().unwrap()]);
-                cmd
-            };
             let mut child = cmd
                 .spawn()
                 .context("Open session. Check doctor and terminal access")?;

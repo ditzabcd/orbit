@@ -23,7 +23,7 @@ impl Default for Config {
             .unwrap_or_default();
         Self {
             adb: "adb".into(),
-            scrcpy: "scrcpy".into(),
+            scrcpy: "bundled".into(),
             folder: folder.display().to_string(),
             theme: "red".into(),
             verify: false,
